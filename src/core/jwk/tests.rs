@@ -1070,3 +1070,37 @@ fn test_jwks_same_kid_different_alg() {
         assert_eq!(keys.len(), 0);
     }
 }
+
+#[test]
+fn test_ml_dsa_signature() {
+    fn check<P: ml_dsa::MlDsaParams>(alg: CoreJwsSigningAlgorithm) {
+        let key = ml_dsa::ExpandedSigningKey::<P>::from_seed(&[7u8; 32].into());
+        let message = b"header.payload";
+        let signature = key.sign_deterministic(message, &[]).unwrap().encode();
+        let public_key =
+            base64::prelude::BASE64_URL_SAFE_NO_PAD.encode(key.verifying_key().encode().as_slice());
+        let jwk = |alg: Option<&CoreJwsSigningAlgorithm>| {
+            let mut jwk = serde_json::json!({ "kty": "AKP", "pub": public_key });
+            if let Some(alg) = alg {
+                jwk["alg"] = serde_json::to_value(alg).unwrap();
+            }
+            serde_json::from_value::<CoreJsonWebKey>(jwk).unwrap()
+        };
+
+        jwk(Some(&alg))
+            .verify_signature(&alg, message, signature.as_slice())
+            .expect("signature should verify");
+        assert!(matches!(
+            jwk(Some(&alg)).verify_signature(&alg, b"header.other", signature.as_slice()),
+            Err(SignatureVerificationError::CryptoError(_))
+        ));
+        assert!(matches!(
+            jwk(None).verify_signature(&alg, message, signature.as_slice()),
+            Err(SignatureVerificationError::InvalidKey(_))
+        ));
+    }
+
+    check::<ml_dsa::MlDsa44>(CoreJwsSigningAlgorithm::MlDsa44);
+    check::<ml_dsa::MlDsa65>(CoreJwsSigningAlgorithm::MlDsa65);
+    check::<ml_dsa::MlDsa87>(CoreJwsSigningAlgorithm::MlDsa87);
+}

@@ -668,6 +668,7 @@ fn test_jwt_verified_claims() {
             y: None,
             d: None,
             alg: None,
+            pub_key: None,
         }]),
     )
     .verified_claims(valid_rs256_jwt.clone())
@@ -694,6 +695,7 @@ fn test_jwt_verified_claims() {
             y: None,
             d: None,
             alg: None,
+            pub_key: None,
         }]),
     )
     .verified_claims(valid_rs256_jwt.clone())
@@ -1370,4 +1372,119 @@ fn test_new_user_info_claims() {
              YeSLeErhb6oTQ0a5gQ",
         serde_json::to_value(claims_jwt).unwrap().as_str().unwrap()
     );
+}
+
+// Signed by OpenSSL 4.1 (`openssl pkeyutl -sign -rawin`), so that the key and signature
+// encodings are checked against another ML-DSA implementation.
+const TEST_ML_DSA_44_PUB: &str =
+    "6afR7icgCzR590e6lWX_3AgVNu6IN0BcY4srx_wXgWZ0aQXKcrYgUbKz5ZdRqaA-tgq1fU2kevI57HwN8_SOkfXrrFo4\
+    prtQZTSpv6n3N4jxiZmA7c7rx0sRLvY7Y3Z3EUv-QVZPQ3IKCkKXPKWWzs-MT16PqXwhBhAnVKusP5QwY_lNJp4b1dHr\
+    NodILfCzTYdyuEAA1IaKxGumDZkqBoPAJ2fnElx2iYKZA-s8CkbwhJ7zmQYZCKVqTqn6W0O0txuh8rs7Et05FES5PQaA\
+    Z-qn65X_vAXKn2Fnlju-c4hjEZpOUnJx_NGJRMuWLXEpnEsWD1Pv6MnbCx6NrUV-Rh7-KCp3WJg5E82uZckSmHtCjSFI\
+    N5VKiWODo8mMoVpzqntBfu1n6nkToOfda0sKawzTtyQ5M9BCSUjbCfDMOHl4ALgeTXVV6kpuGZGh1as0fcdmSK1hknEY\
+    56nj6ax3imZc0mY-gRQk4kGFxgZitT0EaNH22Ae76lIol5d6TwfddZ50TORszq8G3Taz1g7AW4oop5Z5MfnZWpwploUW\
+    x_WA9CDNDKJpwezImb7sivXHbl9yTToc4xtCJWx8wYyZUKaWO62y8vf3Ngw-zG0FfLFQwvvvxfkvYCmY3BHoxh3XMamS\
+    pcE-NCcF2tR0enjBD2BVsQAKvkRFfHuXoq01NDwk_oaUxyeax0o0uhBmmnSWIoGsPqBZVP1-aweYJUPPB8eqh3IzgoUw\
+    DFEwrjAjTlUNdBao0fisaAQ1yHUbp9cKt4WJBomhM4ofArn9CnfPgRWFzivZP1uXtMPqQXScN8nx6MdVWbGvJJA6c_DY\
+    ygzEQ-TonPVW9BeKseViCpBntAxVGpTyA8b_nP3gEC4VQuoCKC7PiMakZrICw7IwiQlrtuvO5Ch3-h6MeP6trdmj3Fpy\
+    gp5Yt-cyouMIkcFLJnu8Yw4UVhz9fQ_HxVGyCRDIibMsZlF03IAnpqDtjhnHz7JboVchlkRCy5Be7H-ngCI3Hta_ownf\
+    toqdx7p-MlnSCSJGtbZ74fjyRyrZbGhHKHUg32N0vwv8-Th7CR-_4olLruKxsxpScxKQw7G1VNan0eRrt4eWmGf_m9vm\
+    s7ZTa63CXCnl_yjJL5MoPs3uJkFsHqqygo9KXT3-7hWdncgVE-H9062z7_X9PqgfaordHr_n9l-a3Mg0wKtMh9xf2QAe\
+    bVR4lgdmF55dhSyohKk2hSFrp3b9nDWZSuZ8TCVI0677FsxjxetL_cZIr5uplZKwLp9Jprzzyv35kEov36hUkShMKEIf\
+    wptvHopC6X173RP9_lnz4JQg6Jumf794JRCouH8yOu0GPxEMoVDl5nrZxv74g917xEk9R_oNit9y6UMo2nihCUmzckPO\
+    nLfh8rMtw11jxDiN4zsVWLfbscaA8ou1gu4vnCLJ-RRmWCfevjwWWDmH_EEVyVOS0otw_xLBAWBBLQBFB0jVa86xiMOW\
+    FfUdUsW_R2sweLwSqiiCVd9euF8FnDN6ev0K5UyE2WFMA_aSIzKtYJn0Mqt67mMOZBQCpxQ-2wT4IZWmeNdkdw_ZuWM1\
+    LflpiPMID-JJGHdgKjnr-64RL_VGa8d8t-w0SAoxTAmvR-feCJMh4U-IpSHioCMYPoLT0bkgHjfeBKLWdxYlWigkZla6\
+    yeC6usl7IPQM6ZtxFXpreDT9hSApkyAGXFVPaH-fQmIbGcGXvuZQMXr4wtxVym_mZBdem32si3ytW61kMkWv0MsC4iur\
+    rg";
+const TEST_ML_DSA_44_ID_TOKEN: &str =
+    "eyJhbGciOiJNTC1EU0EtNDQiLCJraWQiOiJwcS1rZXkifQ.eyJhdWQiOlsibXlfY2xpZW50Il0sImlzcyI6Imh0dHBzO\
+    i8vZXhhbXBsZS5jb20iLCJzdWIiOiJzdWJqZWN0IiwiZXhwIjoxNTQ0OTMyMTQ5LCJpYXQiOjE1NDQ5Mjg1NDksIm5vb\
+    mNlIjoidGhlX25vbmNlIn0.sMVzWmr7iHo2ZJ27rgGTQnsUsTw9YKb8y1tUCqLv-ytYxu_TnXISAEWbRHJbRLwbE5kCi\
+    YFDgkLQFqqcuOtU3GJeyhNizQx-fSqdZnE1mY8UMWL_PMzwLwy0BMYazvAbfytyYhjvMG3kvD3gonaRzkNeNxlrVn_Cf\
+    0xh1wIbC23AWj42mZJqOFK2njc-ilM1wOJKjkkVUIl7S8C85o-YG9ONkK4rN1TDHrx4jEglEWd9LlnoZmRuKgcIuFR-M\
+    k-KzQ5Et37nbcqrNe8mpM5NcDR7GXgROlvndI1k942oto43fKrrUce7ewsk8tF7LEmaMnNRr2oa2QsKKFvnDHv9pnBGh\
+    1Oh4itTjQFIycpwW5Fi7721LGgq2MGv6v3tPwelJhA0YdDujlsiIrf0TnBoam_yNsROxqhASGUu0-u3A13ur5eHtu0EN\
+    yaFpscNW322z2j4zxmlBOvjWirnHfXn4X6TmQMjQ4xzhPxx6O_eYIqyM0etkufoGK0lYN7hoXvI0MALGxaYz0ZUz7ftZ\
+    fllzObi5qpWWeqEZE6jne4rFBDd2Nhc1oYrKfItjK2clZTrqs7ihA5HpiF2FC0rpxK8dIz8ChiI6-eB5SoFPYkOLwZtW\
+    ulueVXBVpifP1N3z1IybsBd3bCjoQuAOZbUMXJbjSHlRjv2bhJKqA_0jjo7JfOZ0iZz3H9CxGEU4LJdJdV8y5u9of7to\
+    iTnM84YmQdXikilUjBM_O5mkoCGjwY7xDZqHom016UnTDtnHNB3uDWt-IaEkp8WHbHjSn2ozHLKEXek-wZp_kitDvt4g\
+    hSog-tqKzb0oV_E5QM--VZIwg-DspuXW0JSsxWo5Msqwxg3A_48JcWAmSrZR3_WJ6OG6K7YyBeYF2lFvKLV78UkQrkYU\
+    QWPDjbChp1Eez-eB7bFQJaLAV6XLc1_X1Gnv3uXOnrfdzuJ_2mewv3-ec2sDYAg88cfwNB-2F3oSvFyMZ7sSxgiu2wd1\
+    olmtZDuhDLiBhbrn5TF1SgwbKrML5UJUarhAsistSPPrQ71vTGeu-fyNILqaevOCnqZFCJfqrmJsZsDeIHhYe_QcfCdE\
+    aFAESkut6kG-JeHJRnsbiEti4wOQcH9qG4Zcr-uYgjJZAC3qjAd9MyQ_p3fMTwrNZX0lkPKQ3ePAntuEYEXKS8F17A9g\
+    IVzvfq_UjAnSNugJseaOp11396gLTgiLZO7h6fUB9msNeU_-1CNMacqjl8Ucc3REX7_JwaF6m_-7CaVpijnEWe75E9an\
+    iG3lA7WpS0kDEPhd1jbw6lLSZHPjYpwvu_nitXHpmnbhv4CpHw-acIyY6v8r1Ri3t5MDNYmLaADwzOW_ieYEVtXOHDlB\
+    jcUHcPAkzP6r2-U__nzumJxDuFKitg5uNa2WPW2zgcrRrheFbCYz8hsYD5x7Wnfjeelr11G4L5_b2pdsY9GtRdTYCin4\
+    37tDLWNUJuxJ1VllcmXqQslvIZcgd4j95Wd4OD-7eiw-SHcd_gFLn0kttnP1-pjw7z1AKlvJgMjz5Tesp_o7YkVsHNoP\
+    dKMGPihq5TtQIMCfRhC0nYrTONl1tX3p9gN6kQqy8p8zG_J34yBz7rZe-7G8FGAahOGjgzhbbkznDRkgzmkVcEyq6TVG\
+    008TNodQT1igVF30nDfI8SpxKRcdyVUwitODnnlDzK05dkIIY0pPumHjECJFAilz5Sh6zhDA3nCTt0Ol1h-o62aVDPgW\
+    8rR1XOF8EzfdnEGOCAb9nsEQoMjx5P6Gsnbu3qcpnhcD6brfCH0K2FNjj6bRoyatafaGG04CRPZeruqMfe5hSihMo209\
+    jyNWmGrfXlLjowJLL-feI-yNB7FDUmHW8VscfPeX1S8yPftHgQRSaEW3ZJQ6gPTjRr5ND1OC6zHZLGn557lVHJaBLZpp\
+    y4M75i1T9fQgw8IknjGrTZbzk156DlNgkmeGj_Uh3bGWd6fC5PX6NufvqnGLQBZAyR8lfdfKCLvRv8WcicEoyyM4uzFb\
+    jvYfe5lhl7IUmy2KR8uk48yFrQIkpVQwlfqEAepSep1-oA4z3OXPEe3pfvyiP2AUqVOs6ao3KI2QeiilMqZnmfijY2vQ\
+    MrBWziy6q3CxA8G9kjTDcMLpDYXaj7ph1xufia1clP1vFuWDaBBMIOeSLKkrYK93OBQCLzMu5rJkNTFMidhTl5kaOLg0\
+    039i4WDvSemOPPBE32OTDHBujsLA8tbZTzZ0r2_oD0fV14JVUEne3JWSzghTnuoWnjySlKebEOFITAexNeysiBQvBR0A\
+    caMIIpdBTjFykuy1jw-mcnT2BeJQG6CGQs1inpehp7v-mfNhcCGxNy8BhT1ZKTQhKlhCipjrK56OHJGvTxZ2Aligj2gu\
+    nLOfDzJecSxNh-Ybwh2JERS4_OeWNIE7ou-3t8MEm5zpUKDpD-uVCWSaydOSw1Y4tT9NbTyFSh98KJPQhz2XiKfDtIMz\
+    EYfnj5xBr2RqZD7MJlLgRt34MQlMDDJEpeMm9NDE7svmcpGI28kQh8AtSKkHeMygQRwxPebHaofIMTmNBk6dBzR1qW-Q\
+    7sxkeGvJb5bzgxq-_mOySGA7vo-jj9MVKg45KYiqhdHC6pCRjdQjm1re5yrWgmS0ZTbjCkBWJxjMRDew7Pm-rM5kjVq-\
+    Rdfdz7vXroic6fe2ZU8C5pAK0iKPJ9wbfj04h65E-kY3Ol-A7J8ga6LgocP9uVVx2Zrzpxp8NE2YkyiC4znODak5FRNS\
+    dwqxJ-JziPOJ6HtAhjD4nwMExqaVoaEP5AMEgXKwAJWJSyRn5eZJa4YslYVvxuYjo6lcFC5FVObLNnJ32jOCbpLClT9W\
+    ZILUBuxc0sU7u2CpZ50wzUIpEKGbGKMLrnWAY0e0BYrcLx6TguKxMMddHN_qP7OPfmlWnSEPrq8lbsNoUwEFkGzonjtB\
+    Irb_8iDl3A-78hDJvRlwwMWQ68STUliRQLb45-9Yp6o1KJiUvpfDdjedRG8EqDKKKWkcvgSYUJtpdJ61p52L7EwbmzAD\
+    niffJV2oPjx9UOGRrpQz_CbsfAmDoc2VaG3ZsxX4e6vi8kh6dfNMLl2YovKe7831QNvzgMOXQDFr7XsXK5i9BjXPpzLh\
+    dPLeGRRmfgDBSIlJzIzNj5aZ2pvgYOyur3Fxsne5On2-QcnKjRARFFVWl1jho2ptN8EEyUpR0hJXF1maYa7v9gGEDpKZ\
+    YCHip22u83W8_oAAAAAAAAAABoqOUg";
+
+#[test]
+fn test_id_token_verified_with_ml_dsa() {
+    let key = serde_json::from_value::<CoreJsonWebKey>(serde_json::json!({
+        "kty": "AKP",
+        "alg": "ML-DSA-44",
+        "use": "sig",
+        "kid": "pq-key",
+        "pub": TEST_ML_DSA_44_PUB,
+    }))
+    .expect("deserialization failed");
+    let verifier = CoreIdTokenVerifier::new_public_client(
+        ClientId::new("my_client".to_string()),
+        IssuerUrl::new("https://example.com".to_string()).unwrap(),
+        CoreJsonWebKeySet::new(vec![key]),
+    )
+    .set_time_fn(|| timestamp_to_utc(&Timestamp::Seconds(1544930000.into())).unwrap());
+    let nonce = Nonce::new("the_nonce".to_string());
+    let id_token = |token: &str| {
+        serde_json::from_value::<CoreIdToken>(serde_json::Value::String(token.to_string()))
+            .expect("failed to deserialize")
+    };
+
+    match id_token(TEST_ML_DSA_44_ID_TOKEN).claims(&verifier, &nonce) {
+        Err(ClaimsVerificationError::SignatureVerification(
+            SignatureVerificationError::DisallowedAlg(_),
+        )) => {}
+        other => panic!("unexpected result: {:?}", other),
+    }
+
+    let verifier = verifier.set_allowed_algs(vec![CoreJwsSigningAlgorithm::MlDsa44]);
+    let token = id_token(TEST_ML_DSA_44_ID_TOKEN);
+    let claims = token
+        .claims(&verifier, &nonce)
+        .expect("verification should succeed");
+    assert_eq!(claims.subject().as_str(), "subject");
+
+    let (signing_input, signature) = TEST_ML_DSA_44_ID_TOKEN.rsplit_once('.').unwrap();
+    let mut signature = signature.to_string();
+    let flipped = if signature.as_bytes()[100] == b'A' {
+        "B"
+    } else {
+        "A"
+    };
+    signature.replace_range(100..101, flipped);
+    match id_token(&format!("{signing_input}.{signature}")).claims(&verifier, &nonce) {
+        Err(ClaimsVerificationError::SignatureVerification(
+            SignatureVerificationError::CryptoError(_),
+        )) => {}
+        other => panic!("unexpected result: {:?}", other),
+    }
 }

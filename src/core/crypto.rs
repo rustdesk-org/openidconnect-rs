@@ -1,5 +1,5 @@
 use crate::core::jwk::CoreJsonCurveType;
-use crate::core::{CoreJsonWebKey, CoreJsonWebKeyType};
+use crate::core::{CoreJsonWebKey, CoreJsonWebKeyType, CoreJwsSigningAlgorithm};
 use crate::helpers::Base64UrlEncodedBytes;
 use crate::{JsonWebKey, SignatureVerificationError};
 
@@ -173,6 +173,63 @@ pub fn verify_ed_signature(
         }
         _ => Err(SignatureVerificationError::InvalidKey(format!(
             "unrecognized curve `{crv:?}`"
+        ))),
+    }
+}
+
+fn verify_ml_dsa<P: ml_dsa::MlDsaParams>(
+    public_key: &[u8],
+    msg: &[u8],
+    signature: &[u8],
+) -> Result<(), SignatureVerificationError> {
+    let public_key = ml_dsa::EncodedVerifyingKey::<P>::try_from(public_key).map_err(|_| {
+        SignatureVerificationError::InvalidKey("ML-DSA public key has the wrong length".to_string())
+    })?;
+    let signature = ml_dsa::Signature::<P>::try_from(signature).map_err(|_| {
+        SignatureVerificationError::CryptoError("invalid ML-DSA signature".to_string())
+    })?;
+    // RFC 9964: JWS uses pure ML-DSA with an empty context string.
+    if ml_dsa::VerifyingKey::<P>::decode(&public_key).verify_with_context(msg, &[], &signature) {
+        Ok(())
+    } else {
+        Err(SignatureVerificationError::CryptoError(
+            "incorrect ML-DSA signature".to_string(),
+        ))
+    }
+}
+
+pub fn verify_ml_dsa_signature(
+    key: &CoreJsonWebKey,
+    alg: &CoreJwsSigningAlgorithm,
+    msg: &[u8],
+    signature: &[u8],
+) -> Result<(), SignatureVerificationError> {
+    if *key.key_type() != CoreJsonWebKeyType::AlgorithmKeyPair {
+        return Err(SignatureVerificationError::InvalidKey(
+            "AKP key required".to_string(),
+        ));
+    }
+    // RFC 9964 makes `alg` mandatory on AKP keys; a matching value is checked by the caller.
+    if key.alg.is_none() {
+        return Err(SignatureVerificationError::InvalidKey(
+            "AKP key must specify `alg`".to_string(),
+        ));
+    }
+    let public_key = key.pub_key.as_ref().ok_or_else(|| {
+        SignatureVerificationError::InvalidKey("AKP key is missing `pub`".to_string())
+    })?;
+    match *alg {
+        CoreJwsSigningAlgorithm::MlDsa44 => {
+            verify_ml_dsa::<ml_dsa::MlDsa44>(public_key.deref(), msg, signature)
+        }
+        CoreJwsSigningAlgorithm::MlDsa65 => {
+            verify_ml_dsa::<ml_dsa::MlDsa65>(public_key.deref(), msg, signature)
+        }
+        CoreJwsSigningAlgorithm::MlDsa87 => {
+            verify_ml_dsa::<ml_dsa::MlDsa87>(public_key.deref(), msg, signature)
+        }
+        ref other => Err(SignatureVerificationError::UnsupportedAlg(format!(
+            "{other:?}"
         ))),
     }
 }
