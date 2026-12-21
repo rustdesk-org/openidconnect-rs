@@ -1447,10 +1447,18 @@ fn test_id_token_verified_with_ml_dsa() {
         "pub": TEST_ML_DSA_44_PUB,
     }))
     .expect("deserialization failed");
+    // Without the mandatory `alg`, a key under the same `kid` must not make the choice ambiguous.
+    let key_without_alg = serde_json::from_value::<CoreJsonWebKey>(serde_json::json!({
+        "kty": "AKP",
+        "use": "sig",
+        "kid": "pq-key",
+        "pub": TEST_ML_DSA_44_PUB,
+    }))
+    .expect("deserialization failed");
     let verifier = CoreIdTokenVerifier::new_public_client(
         ClientId::new("my_client".to_string()),
         IssuerUrl::new("https://example.com".to_string()).unwrap(),
-        CoreJsonWebKeySet::new(vec![key]),
+        CoreJsonWebKeySet::new(vec![key, key_without_alg]),
     )
     .set_time_fn(|| timestamp_to_utc(&Timestamp::Seconds(1544930000.into())).unwrap());
     let nonce = Nonce::new("the_nonce".to_string());

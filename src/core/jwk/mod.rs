@@ -188,6 +188,10 @@ impl JsonWebKey for CoreJsonWebKey {
 
     fn signing_alg(&self) -> JsonWebKeyAlgorithm<&CoreJwsSigningAlgorithm> {
         match self.alg {
+            // RFC 9964 makes `alg` mandatory on AKP keys, so such a key fits no algorithm.
+            None if self.kty == CoreJsonWebKeyType::AlgorithmKeyPair => {
+                JsonWebKeyAlgorithm::Unsupported
+            }
             None => JsonWebKeyAlgorithm::Unspecified,
             Some(JsonWebTokenAlgorithm::Signature(ref alg)) => JsonWebKeyAlgorithm::Algorithm(alg),
             Some(_) => JsonWebKeyAlgorithm::Unsupported,

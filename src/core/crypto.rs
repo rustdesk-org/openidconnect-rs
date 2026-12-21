@@ -209,12 +209,6 @@ pub fn verify_ml_dsa_signature(
             "AKP key required".to_string(),
         ));
     }
-    // RFC 9964 makes `alg` mandatory on AKP keys; a matching value is checked by the caller.
-    if key.alg.is_none() {
-        return Err(SignatureVerificationError::InvalidKey(
-            "AKP key must specify `alg`".to_string(),
-        ));
-    }
     let public_key = key.pub_key.as_ref().ok_or_else(|| {
         SignatureVerificationError::InvalidKey("AKP key is missing `pub`".to_string())
     })?;
