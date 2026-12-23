@@ -91,6 +91,15 @@ pub struct CoreJsonWebKey {
         skip_serializing_if = "Option::is_none"
     )]
     pub(crate) k: Option<Base64UrlEncodedBytes>,
+
+    // Public key of an Algorithm Key Pair (`AKP`) key, such as ML-DSA (RFC 9964).
+    #[serde(
+        rename = "pub",
+        default,
+        deserialize_with = "deserialize_option_or_none",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub(crate) pub_key: Option<Base64UrlEncodedBytes>,
 }
 impl CoreJsonWebKey {
     /// Instantiate a new RSA public key from the raw modulus (`n`) and public exponent (`e`),
@@ -111,6 +120,7 @@ impl CoreJsonWebKey {
             y: None,
             d: None,
             alg: None,
+            pub_key: None,
         }
     }
     /// Instantiate a new EC public key from the raw x (`x`) and y(`y`) part of the curve,
@@ -136,6 +146,7 @@ impl CoreJsonWebKey {
             y: Some(Base64UrlEncodedBytes::new(y)),
             d: None,
             alg: None,
+            pub_key: None,
         }
     }
 
@@ -157,6 +168,7 @@ impl CoreJsonWebKey {
             y: None,
             d: None,
             alg: None,
+            pub_key: None,
         }
     }
 }
@@ -176,6 +188,10 @@ impl JsonWebKey for CoreJsonWebKey {
 
     fn signing_alg(&self) -> JsonWebKeyAlgorithm<&CoreJwsSigningAlgorithm> {
         match self.alg {
+            // RFC 9964 makes `alg` mandatory on AKP keys, so such a key fits no algorithm.
+            None if self.kty == CoreJsonWebKeyType::AlgorithmKeyPair => {
+                JsonWebKeyAlgorithm::Unsupported
+            }
             None => JsonWebKeyAlgorithm::Unspecified,
             Some(JsonWebTokenAlgorithm::Signature(ref alg)) => JsonWebKeyAlgorithm::Algorithm(alg),
             Some(_) => JsonWebKeyAlgorithm::Unsupported,
@@ -195,6 +211,7 @@ impl JsonWebKey for CoreJsonWebKey {
             y: None,
             d: None,
             alg: None,
+            pub_key: None,
         }
     }
 
@@ -362,6 +379,11 @@ impl JsonWebKey for CoreJsonWebKey {
                     "Unsupported EdDSA curve {crv:?}"
                 ))),
             },
+            CoreJwsSigningAlgorithm::MlDsa44
+            | CoreJwsSigningAlgorithm::MlDsa65
+            | CoreJwsSigningAlgorithm::MlDsa87 => {
+                crypto::verify_ml_dsa_signature(self, signature_alg, message, signature)
+            }
             ref other => Err(SignatureVerificationError::UnsupportedAlg(
                 serde_plain::to_string(other).unwrap_or_else(|err| {
                     panic!(
@@ -406,6 +428,12 @@ impl JsonWebKey for CoreJsonWebKey {
                 }
                 Some(ref crv) => Err(format!("Unsupported EdDSA curve {crv:?}")),
             },
+            // RFC 9964 defines no hash for ML-DSA, so `at_hash` and `c_hash` cannot be checked.
+            CoreJwsSigningAlgorithm::MlDsa44
+            | CoreJwsSigningAlgorithm::MlDsa65
+            | CoreJwsSigningAlgorithm::MlDsa87 => {
+                Err("Signature algorithm ML-DSA has no corresponding hash algorithm".to_string())
+            }
             CoreJwsSigningAlgorithm::None => {
                 Err("Signature algorithm `none` has no corresponding hash algorithm".to_string())
             }
@@ -555,6 +583,7 @@ impl PrivateSigningKey for CoreEdDsaPrivateSigningKey {
                 d: None,
                 k: None,
                 alg: None,
+                pub_key: None,
             },
         }
     }
@@ -704,6 +733,7 @@ impl PrivateSigningKey for CoreRsaPrivateSigningKey {
             y: None,
             d: None,
             alg: None,
+            pub_key: None,
         }
     }
 }
@@ -726,6 +756,9 @@ pub enum CoreJsonWebKeyType {
     /// Symmetric key.
     #[serde(rename = "oct")]
     Symmetric,
+    /// Algorithm Key Pair (RFC 9964), used for ML-DSA keys.
+    #[serde(rename = "AKP")]
+    AlgorithmKeyPair,
 }
 impl JsonWebKeyType for CoreJsonWebKeyType {}
 
